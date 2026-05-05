@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SMS Margin Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #F2F4F0;
+      --surface:   #FFFFFF;
+      --surface2:  #EEF0EB;
+      --border:    #DDE0D8;
+      --text:      #1A1D18;
+      --muted:     #7A8070;
+      --accent:    #2D6A4F;
+      --accent2:   #52B788;
+      --danger:    #C1440E;
+      --mono:      'DM Mono', monospace;
+      --sans:      'DM Sans', sans-serif;
+      --radius:    12px;
+      --shadow:    0 2px 12px rgba(0,0,0,0.07);
+    }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 32px 16px 64px;
+    }
+
+    .wrapper {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+    .header-icon {
+      width: 52px; height: 52px;
+      background: var(--accent);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .header-icon svg { width: 26px; height: 26px; color: #fff; }
+    .header-title { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+    .header-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Rate bar ── */
+    .rate-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .rate-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent2);
+      flex-shrink: 0;
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:.5; transform:scale(0.85); }
+    }
+    .rate-bar strong { color: var(--text); font-weight: 500; }
+    .rate-bar .rate-source { margin-left: auto; font-size: 11px; color: var(--border); }
+    .rate-bar .rate-source a { color: var(--muted); text-decoration: none; }
+    .rate-bar .rate-source a:hover { color: var(--accent); }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 28px 24px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    /* ── Section label ── */
+    .section-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    /* ── Grid ── */
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+
+    /* ── Field group ── */
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 7px;
+      color: var(--text);
+    }
+
+    /* ── Currency-aware input ── */
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface2);
+      transition: border-color .18s;
+      overflow: hidden;
+    }
+    .input-wrap:focus-within { border-color: var(--accent2); background: #fff; }
+    .currency-badge {
+      padding: 0 11px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      background: transparent;
+      border-right: 1.5px solid var(--border);
+      height: 44px;
+      display: flex; align-items: center;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .input-wrap input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 0 12px;
+      height: 44px;
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+    }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    /* ── Currency selector ── */
+    .currency-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .currency-row label { font-size: 13px; font-weight: 500; color: var(--text); }
+    .currency-select {
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface2);
+      padding: 8px 14px;
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+      transition: border-color .18s;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237A8070' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 28px;
+    }
+    .currency-select:focus { border-color: var(--accent2); }
+
+    /* ── Divider ── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+    /* ── Results grid ── */
+    .results-header {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+
+    .result-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    .result-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+    @media (max-width: 520px) {
+      .result-grid2 { grid-template-columns: 1fr 1fr; }
+      .result-grid3 { grid-template-columns: 1fr; }
+    }
+
+    .result-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px 13px;
+    }
+    .result-box .r-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .result-box .r-value {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--accent);
+      letter-spacing: -0.5px;
+      transition: color .25s;
+    }
+    .result-box .r-value.negative { color: var(--danger); }
+    .result-box .r-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* ── Footer note ── */
+    .formula-note {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-top: 4px;
+    }
+
+    /* ── Refresh button ── */
+    .btn-refresh {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-family: var(--sans);
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all .18s;
+    }
+    .btn-refresh:hover { border-color: var(--accent2); color: var(--accent); }
+    .btn-refresh svg { width: 13px; height: 13px; }
+    .btn-refresh.spinning svg { animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .rate-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+    .rate-time { font-size: 11px; color: var(--muted); }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-icon">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="2" y="7" width="20" height="14" rx="2"/>
+        <path d="M16 7V5a2 2 0 0 0-4 0v2"/>
+        <line x1="12" y1="12" x2="12" y2="16"/>
+        <line x1="10" y1="14" x2="14" y2="14"/>
+      </svg>
+    </div>
+    <div>
+      <div class="header-title">SMS Margin Calculator</div>
+      <div class="header-sub">Calculate gross &amp; net margins on SMS traffic · Live exchange rates</div>
+    </div>
+  </div>
+
+  <!-- Live rate bar -->
+  <div class="rate-bar">
+    <div class="rate-dot"></div>
+    <span id="rateStatus">Fetching live rates…</span>
+    <div class="rate-actions">
+      <span class="rate-time" id="rateTime"></span>
+      <button class="btn-refresh" id="btnRefresh" onclick="fetchRates(true)">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M1 4v6h6"/><path d="M23 20v-6h-6"/>
+          <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/>
+        </svg>
+        Refresh
+      </button>
+      <span class="rate-source"><a href="https://www.frankfurter.app" target="_blank">frankfurter.app (ECB)</a></span>
+    </div>
+  </div>
+
+  <!-- Inputs card -->
+  <div class="card">
+
+    <!-- Currency selector -->
+    <div class="currency-row">
+      <label for="currencySelect">Display currency</label>
+      <select class="currency-select" id="currencySelect" onchange="onCurrencyChange()">
+        <option value="EUR">🇪🇺 EUR — Euro</option>
+        <option value="USD">🇺🇸 USD — US Dollar</option>
+        <option value="SEK">🇸🇪 SEK — Swedish Krona</option>
+        <option value="DKK">🇩🇰 DKK — Danish Krone</option>
+        <option value="NOK">🇳🇴 NOK — Norwegian Krone</option>
+      </select>
+    </div>
+
+    <!-- Pricing -->
+    <div class="section-label">Pricing</div>
+    <div class="grid2" style="margin-bottom:20px">
+      <div class="field">
+        <label>Buying price per SMS</label>
+        <div class="input-wrap">
+          <span class="currency-badge" id="badge1">€</span>
+          <input type="number" id="buyPrice" value="0.005" step="0.0001" min="0" oninput="calculate()">
+        </div>
+      </div>
+      <div class="field">
+        <label>Selling price per SMS</label>
+        <div class="input-wrap">
+          <span class="currency-badge" id="badge2">€</span>
+          <input type="number" id="sellPrice" value="0.008" step="0.0001" min="0" oninput="calculate()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Volume -->
+    <div class="section-label">Volume</div>
+    <div class="grid2" style="margin-bottom:20px">
+      <div class="field">
+        <label>Monthly volume (SMS)</label>
+        <div class="input-wrap">
+          <input type="number" id="monthlyVol" value="100000" min="0" step="1000" oninput="syncVolume('monthly'); calculate()">
+        </div>
+      </div>
+      <div class="field">
+        <label>Annual volume (SMS)</label>
+        <div class="input-wrap">
+          <input type="number" id="annualVol" value="1200000" min="0" step="12000" oninput="syncVolume('annual'); calculate()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Fees -->
+    <div class="section-label">Fees</div>
+    <div class="grid2">
+      <div class="field">
+        <label>Extra fees (per month)</label>
+        <div class="input-wrap">
+          <span class="currency-badge" id="badge3">€</span>
+          <input type="number" id="extraFee" value="0" min="0" step="10" oninput="calculate()">
+        </div>
+      </div>
+      <div class="field">
+        <label>One-time onboarding fee</label>
+        <div class="input-wrap">
+          <span class="currency-badge" id="badge4">€</span>
+          <input type="number" id="onboardFee" value="0" min="0" step="100" oninput="calculate()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results card -->
+  <div class="card">
+    <div class="section-label">Results</div>
+
+    <div class="results-header">Margin %</div>
+    <div class="result-grid2">
+      <div class="result-box">
+        <div class="r-label">Monthly (net)</div>
+        <div class="r-value" id="rNetMonthly">—</div>
+      </div>
+      <div class="result-box">
+        <div class="r-label">Annually (net)</div>
+        <div class="r-value" id="rNetAnnual">—</div>
+      </div>
+    </div>
+
+    <div class="results-header">Gross margin — SMS volume only</div>
+    <div class="result-grid3">
+      <div class="result-box">
+        <div class="r-label">Per SMS</div>
+        <div class="r-value" id="rGrossPerSms">—</div>
+      </div>
+      <div class="result-box">
+        <div class="r-label">Monthly</div>
+        <div class="r-value" id="rGrossMonthly">—</div>
+      </div>
+      <div class="result-box">
+        <div class="r-label">Annually</div>
+        <div class="r-value" id="rGrossAnnual">—</div>
+      </div>
+    </div>
+
+    <div class="results-header">Net margin — after all fees</div>
+    <div class="result-grid2">
+      <div class="result-box">
+        <div class="r-label">Monthly</div>
+        <div class="r-value" id="rNetMonthlyAmt">—</div>
+        <div class="r-sub">After extra fees</div>
+      </div>
+      <div class="result-box">
+        <div class="r-label">Annually</div>
+        <div class="r-value" id="rNetAnnualAmt">—</div>
+        <div class="r-sub">After fees + onboarding</div>
+      </div>
+    </div>
+
+    <hr class="divider">
+    <p class="formula-note">
+      <strong>Gross margin %</strong> = (Sell – Buy) / Sell × 100 &nbsp;·&nbsp;
+      <strong>Net margin</strong> deducts extra monthly fees (×12 annually) and the one-time onboarding cost from annual net.
+      Monthly and annual volumes stay in sync (×12 / ÷12). All amounts shown in the selected display currency, converted from EUR at live ECB rates via <a href="https://www.frankfurter.app" target="_blank" style="color:var(--accent)">frankfurter.app</a>.
+    </p>
+  </div>
+
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  const CURRENCIES = ['EUR','USD','SEK','DKK','NOK'];
+  const SYMBOLS = { EUR:'€', USD:'$', SEK:'kr', DKK:'kr', NOK:'kr' };
+  const DECIMALS = { EUR:4, USD:4, SEK:3, DKK:3, NOK:3 };
+
+  let rates = { EUR:1 }; // rates relative to EUR
+  let selectedCurrency = 'EUR';
+
+  // ── Exchange rate fetch — tries 3 sources in order ────────────────────────
+  async function fetchRates(manual = false) {
+    const btn = document.getElementById('btnRefresh');
+    btn.classList.add('spinning');
+    document.getElementById('rateStatus').textContent = 'Fetching live rates…';
+
+    const NEEDED = ['USD','SEK','DKK','NOK'];
+
+    // Source 1: Your Netlify function — fetches ECB XML directly server-side (no CORS issues)
+    async function tryNetlifyECB() {
+      const res = await fetch('/api/ecb-rates');
+      if (!res.ok) throw new Error('netlify-ecb ' + res.status);
+      const d = await res.json();
+      if (d.error) throw new Error(d.error);
+      return { rates: d.rates, date: d.date, source: 'ECB (direct)' };
+    }
+
+    // Source 2: Frankfurter — also ECB-backed, direct CORS
+    async function tryFrankfurter() {
+      const res = await fetch(
+        `https://api.frankfurter.app/latest?from=EUR&to=${NEEDED.join(',')}`,
+        { mode: 'cors' }
+      );
+      if (!res.ok) throw new Error('frankfurter ' + res.status);
+      const d = await res.json();
+      return { rates: { EUR:1, ...d.rates }, date: d.date, source: 'ECB via frankfurter.app' };
+    }
+
+    // Source 3: jsdelivr CDN mirror of ECB — static CDN, always available
+    async function tryCDNMirror() {
+      const res = await fetch(
+        'https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json',
+        { mode: 'cors' }
+      );
+      if (!res.ok) throw new Error('cdn-mirror ' + res.status);
+      const d = await res.json();
+      const r = d.eur;
+      return {
+        rates: { EUR:1, USD: r.usd, SEK: r.sek, DKK: r.dkk, NOK: r.nok },
+        date: d.date,
+        source: 'ECB via jsdelivr CDN'
+      };
+    }
+
+    let result = null;
+    for (const fn of [tryNetlifyECB, tryFrankfurter, tryCDNMirror]) {
+      try { result = await fn(); break; } catch(e) { console.warn(e); }
+    }
+
+    if (result) {
+      rates = result.rates;
+      const rateList = NEEDED.map(c =>
+        `1 EUR = ${rates[c].toFixed(4)} ${c}`
+      ).join(' &nbsp;·&nbsp; ');
+      document.getElementById('rateStatus').innerHTML =
+        `<strong>Live rates</strong> &nbsp;${rateList}`;
+      document.getElementById('rateTime').textContent =
+        `${result.date} · ${result.source}`;
+    } else {
+      // All three sources failed — use recent hardcoded approximate rates
+      rates = { EUR:1, USD:1.08, SEK:11.55, DKK:7.46, NOK:11.68 };
+      document.getElementById('rateStatus').innerHTML =
+        `<span style="color:var(--danger)">⚠ Offline — using approximate fallback rates</span>`;
+      document.getElementById('rateTime').textContent = '';
+    }
+
+    btn.classList.remove('spinning');
+    calculate();
+  }
+
+  // ── Currency change ────────────────────────────────────────────────────────
+  function onCurrencyChange() {
+    selectedCurrency = document.getElementById('currencySelect').value;
+    const sym = SYMBOLS[selectedCurrency];
+    ['badge1','badge2','badge3','badge4'].forEach(id => {
+      document.getElementById(id).textContent = sym;
+    });
+    calculate();
+  }
+
+  // ── Volume sync ────────────────────────────────────────────────────────────
+  function syncVolume(changed) {
+    const mEl = document.getElementById('monthlyVol');
+    const aEl = document.getElementById('annualVol');
+    if (changed === 'monthly') {
+      aEl.value = Math.round(parseFloat(mEl.value || 0) * 12);
+    } else {
+      mEl.value = Math.round(parseFloat(aEl.value || 0) / 12);
+    }
+  }
+
+  // ── Format helpers ─────────────────────────────────────────────────────────
+  function fmt(eurValue, perSms = false) {
+    const rate = rates[selectedCurrency] || 1;
+    const val = eurValue * rate;
+    const sym = SYMBOLS[selectedCurrency];
+    const dec = perSms ? DECIMALS[selectedCurrency] : 2;
+    return sym + val.toFixed(dec);
+  }
+
+  function setResult(id, value, isNeg = false) {
+    const el = document.getElementById(id);
+    el.textContent = value;
+    el.classList.toggle('negative', isNeg);
+  }
+
+  // ── Calculate ──────────────────────────────────────────────────────────────
+  function calculate() {
+    const buy       = parseFloat(document.getElementById('buyPrice').value)   || 0;
+    const sell      = parseFloat(document.getElementById('sellPrice').value)  || 0;
+    const monthly   = parseFloat(document.getElementById('monthlyVol').value) || 0;
+    const extra     = parseFloat(document.getElementById('extraFee').value)   || 0;
+    const onboard   = parseFloat(document.getElementById('onboardFee').value) || 0;
+
+    const annual = monthly * 12;
+
+    // Gross
+    const grossPerSms   = sell - buy;
+    const grossMonthly  = grossPerSms * monthly;
+    const grossAnnual   = grossPerSms * annual;
+    const grossPct      = sell > 0 ? (grossPerSms / sell) * 100 : 0;
+
+    // Net (monthly)
+    const netMonthlyAmt = grossMonthly - extra;
+    // Net (annual) — extra fees ×12, minus one-time onboarding
+    const netAnnualAmt  = grossAnnual - (extra * 12) - onboard;
+
+    // Net % (based on revenue)
+    const monthlyRevenue = sell * monthly;
+    const annualRevenue  = sell * annual;
+    const netMonthlyPct  = monthlyRevenue > 0 ? (netMonthlyAmt / monthlyRevenue) * 100 : 0;
+    const netAnnualPct   = annualRevenue  > 0 ? (netAnnualAmt  / annualRevenue ) * 100 : 0;
+
+    setResult('rNetMonthly',   netMonthlyPct.toFixed(2) + '%',  netMonthlyPct < 0);
+    setResult('rNetAnnual',    netAnnualPct.toFixed(2)  + '%',  netAnnualPct  < 0);
+    setResult('rGrossPerSms',  fmt(grossPerSms, true),          grossPerSms   < 0);
+    setResult('rGrossMonthly', fmt(grossMonthly),               grossMonthly  < 0);
+    setResult('rGrossAnnual',  fmt(grossAnnual),                grossAnnual   < 0);
+    setResult('rNetMonthlyAmt',fmt(netMonthlyAmt),              netMonthlyAmt < 0);
+    setResult('rNetAnnualAmt', fmt(netAnnualAmt),               netAnnualAmt  < 0);
+  }
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+  fetchRates();
+  // Auto-refresh every 10 minutes
+  setInterval(() => fetchRates(), 10 * 60 * 1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+[build]
+  publish = "."          # your HTML file sits at the repo root
+  functions = "netlify/functions"
+
+# Route /api/ecb-rates → the ecb-rates function
+[[redirects]]
+  from   = "/api/ecb-rates"
+  to     = "/.netlify/functions/ecb-rates"
+  status = 200
